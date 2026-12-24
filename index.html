@@ -280,7 +280,7 @@ const SLOW = { rippen: .67, wellen: .5, rauten: 4.5, geflecht: 3, noppen: 1.1, f
 function estimate(S, B) {
   const { Z, R, N } = B.F, layers = S.H / LAYER, P = TAU * R.reduce((s, r, i) => s + (i > 2 ? r.reduce((a, b) => a + b) / N * (Z[i] - Z[i - 1]) : 0), 0) / S.H, p = PAT[S.pattern];
   const c = p.n ? (SLOW[p.id] || 0) * S.count ** 2 / P * (p.t ? S.depth / p.t : 1) : 0, base = R[0].reduce((a, r) => a + r * r, 0) / N * Math.PI * S.floor / 1000 * DENS;
-  return { g: B.g, h: (B.deko ? 230 + 50 * base + layers * Math.max(3.8, P / 90 + .4 * c) : 150 * B.parts.length + 57 * B.g + layers * S.walls * Math.min(c, 9)) / 3600 };
+  return { g: B.g, h: (B.deko ? 230 + 50 * base + layers * Math.max(3.8, P / 90 + .4 * c) : 150 * B.parts.length + 57 * B.g + layers * S.walls * Math.min(c, 9, P / 30)) / 3600 };
 }
 function room(S, B) { const b = bedOf(S), p = PRINTERS[S.printer]; return { xy: B.size[0] <= b.w && B.size[1] <= b.d, z: S.H <= (S.printer === 'own' ? S.bedH : p.H) }; }
 // Jedes Teil auf eigene Platte. Im Vasenmodus geht ein voller Koerper in den Slicer
@@ -365,7 +365,7 @@ function solve() { B = build(S); show(); panel(); drawView(); try { localStorage
 function show() {
   const e = estimate(S, B), min = r0(e.h * 60 / 5) * 5;
   $('nGram').textContent = r0(e.g / 5) * 5 + ' g'; $('nTime').textContent = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`; $('nLit').textContent = B.liter.toLocaleString(S.lang === 'de' ? 'de-CH' : 'en', { maximumFractionDigits: B.liter < 1 ? 2 : 1 }) + ' l';
-  if (ORDER && window.skvPreis) { $('sPrice').hidden = false; $('nPrice').textContent = skvPreis.spanne(skvPreis.gesamt({ ...e, topf: S.use === 'topf' })); }
+  if (ORDER && window.skvPreis) { $('sPrice').hidden = false; $('nPrice').textContent = skvPreis.spanne(skvPreis.gesamt({ ...e, art: S.use })); }
   upload(); if (view === 'form') form(); status(); dirty = true;
 }
 let msgTimer;
@@ -453,7 +453,7 @@ $('order').onclick = async () => {
   try {
     const e = estimate(S, B), blob = await make({ ...S, printer: pr }), data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
     const use = { deko: 'Deko, Vasenmodus mit einer Wand, nicht wasserdicht', wasser: `für Wasser, ${S.walls} Wände`, topf: `Blumentopf, ${S.walls} Wände, ${S.hole ? `Ablaufloch ${S.hole} mm` : 'ohne Ablaufloch'}${S.saucer ? ', mit Untersetzer' : ''}` }[S.use];
-    sessionStorage.setItem('skv-generator', JSON.stringify({ name: label(), file: fileName(), data, g: e.g, h: e.h, topf: S.use === 'topf',
+    sessionStorage.setItem('skv-generator', JSON.stringify({ name: label(), file: fileName(), data, g: e.g, h: e.h, art: S.use,
       description: `Aus dem Vasen-Generator: ${use}.\nHöhe ${S.H / 10} cm, Durchmesser Boden/Bauch/Hals/Öffnung ${S.d.map(v => v / 10).join(' / ')} cm, Boden ${S.floor} mm.\nMuster: ${PAT[S.pattern].de}, Querschnitt: ${SHAPES.find(s => s[0] === S.shape)[1]}. Ca. ${r0(e.g)} g, ${e.h.toFixed(1)} h.` }));
     location.href = '../#anfrage';
   } catch { say(t('Das hat nicht geklappt. Lade die 3MF herunter und häng sie auf skuvert.ch an deine Anfrage an.', 'That did not work. Download the 3MF and attach it to your request on skuvert.ch.')); }
